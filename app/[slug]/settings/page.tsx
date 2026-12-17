@@ -1,12 +1,14 @@
-import { Suspense } from 'react';
-import Link from 'next/link';
-import { notFound, redirect } from 'next/navigation';
-import PageLoading from '@/components/ui/PageLoading';
-import WorkspaceMenu from '@/components/teams/WorkspaceMenu';
-import WorkspaceSidebar from '@/components/teams/WorkspaceSidebar';
-import WorkspaceSettingsForm from '@/components/teams/WorkspaceSettingsForm';
-import { createClient } from '@/lib/supabase/server';
+import { notFound, redirect } from "next/navigation";
 
+import Link from "next/link";
+import PageLoading from "@/components/ui/PageLoading";
+import { Suspense } from "react";
+import WorkspaceMenu from "@/components/teams/WorkspaceMenu";
+import WorkspaceSettingsForm from "@/components/teams/WorkspaceSettingsForm";
+import WorkspaceSidebar from "@/components/teams/WorkspaceSidebar";
+import { createClient } from "@/lib/supabase/server";
+
+export const dynamic = "force-dynamic";
 type SettingsPageProps = {
   params: Promise<{ slug: string }>;
 };
@@ -29,11 +31,8 @@ async function WorkspaceSettings({ params }: SettingsPageProps) {
     error: userError,
   } = await supabase.auth.getUser();
 
-  if (userError && userError.name !== 'AuthSessionMissingError') {
-    console.error(
-      '[teams/settings] session lookup failed:',
-      userError.message,
-    );
+  if (userError && userError.name !== "AuthSessionMissingError") {
+    console.error("[teams/settings] session lookup failed:", userError.message);
     redirect(`/auth/login?next=${encodeURIComponent(`/${slug}/settings`)}`);
   }
   if (!user) {
@@ -41,39 +40,41 @@ async function WorkspaceSettings({ params }: SettingsPageProps) {
   }
 
   const { data: organization, error: organizationError } = await supabase
-    .from('organizations')
+    .from("organizations")
     .select(
-      'id, name, slug, website, industry, company_size, contact_email, logo_url',
+      "id, name, slug, website, industry, company_size, contact_email, logo_url",
     )
-    .eq('slug', slug)
+    .eq("slug", slug)
     .maybeSingle();
 
   if (organizationError) {
     console.error(
-      '[teams/settings] organization lookup failed:',
+      "[teams/settings] organization lookup failed:",
       organizationError.message,
     );
-    throw new Error('We could not load workspace settings. Please try again.');
+    throw new Error("We could not load workspace settings. Please try again.");
   }
   if (!organization) notFound();
 
   const { data: membership, error: membershipError } = await supabase
-    .from('organization_memberships')
-    .select('role')
-    .eq('organization_id', organization.id)
-    .eq('user_id', user.id)
+    .from("organization_memberships")
+    .select("role")
+    .eq("organization_id", organization.id)
+    .eq("user_id", user.id)
     .maybeSingle();
 
   if (membershipError) {
     console.error(
-      '[teams/settings] membership lookup failed:',
+      "[teams/settings] membership lookup failed:",
       membershipError.message,
     );
-    throw new Error('We could not verify your workspace role. Please try again.');
+    throw new Error(
+      "We could not verify your workspace role. Please try again.",
+    );
   }
   if (!membership) notFound();
 
-  const canEdit = membership.role === 'owner' || membership.role === 'admin';
+  const canEdit = membership.role === "owner" || membership.role === "admin";
 
   return (
     <main className="min-h-screen bg-[#090909] p-3 text-white sm:p-5">
@@ -92,11 +93,11 @@ async function WorkspaceSettings({ params }: SettingsPageProps) {
                 {user.email}
               </span>
               <span
-                aria-label={`Signed in as ${user.email ?? 'team member'}`}
+                aria-label={`Signed in as ${user.email ?? "team member"}`}
                 title={user.email ?? undefined}
                 className="flex size-10 shrink-0 items-center justify-center rounded-full bg-(--brand-purple) text-sm font-semibold"
               >
-                {user.email?.trim().charAt(0).toUpperCase() || 'K'}
+                {user.email?.trim().charAt(0).toUpperCase() || "K"}
               </span>
             </div>
           </header>
@@ -135,7 +136,7 @@ async function WorkspaceSettings({ params }: SettingsPageProps) {
                 </p>
               )}
               <WorkspaceSettingsForm
-                key={`${organization.id}-${organization.slug}-${organization.logo_url ?? 'no-logo'}`}
+                key={`${organization.id}-${organization.slug}-${organization.logo_url ?? "no-logo"}`}
                 organization={{
                   id: organization.id,
                   name: organization.name,

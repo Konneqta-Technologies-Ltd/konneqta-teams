@@ -19,10 +19,44 @@ set search_path = ''
 as $$
 declare
     v_user_id uuid := auth.uid();
-    v_slug text;
+    v_name text := btrim(coalesce(p_name, ''));
+    v_slug text := lower(btrim(coalesce(p_slug, '')));
+    v_website text := nullif(btrim(coalesce(p_website, '')), '');
+    v_contact_email text := nullif(btrim(coalesce(p_contact_email, '')), '');
 begin
     if v_user_id is null then
         raise exception 'Authentication required' using errcode = '28000';
+    end if;
+
+    -- Input validation: return clear errors instead of bare constraint
+    -- violations. Mirrors the checks in teams-setup.sql.
+    if char_length(v_name) < 2 or char_length(v_name) > 120 then
+        raise exception 'Enter an organization name with 2 to 120 characters.'
+            using errcode = '22023';
+    end if;
+
+    if v_slug !~ '^[a-z0-9]+(-[a-z0-9]+)*$'
+       or char_length(v_slug) < 3
+       or char_length(v_slug) > 50 then
+        raise exception
+            'Workspace URL must be 3-50 lowercase letters, numbers, or single hyphens.'
+            using errcode = '22023';
+    end if;
+
+    if v_website is not null
+       and (char_length(v_website) > 2048
+            or v_website !~ '^https?://[^[:space:]]+$') then
+        raise exception
+            'Website must be an http(s) URL of at most 2048 characters.'
+            using errcode = '22023';
+    end if;
+
+    if v_contact_email is not null
+       and (char_length(v_contact_email) > 254
+            or v_contact_email
+               !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$') then
+        raise exception 'Enter a valid contact email address.'
+            using errcode = '22023';
     end if;
 
     if not exists (
@@ -43,13 +77,24 @@ begin
             using errcode = '22023';
     end if;
 
+    -- Friendly duplicate error for a changed slug; the unique constraint
+    -- remains the race-safe backstop and still surfaces as 23505.
+    if exists (
+        select 1 from public.organizations other
+        where other.slug = v_slug
+          and other.id <> p_organization_id
+    ) then
+        raise exception 'That workspace URL is already taken.'
+            using errcode = '23505';
+    end if;
+
     update public.organizations
-    set name = btrim(p_name),
-        slug = lower(btrim(p_slug)),
-        website = nullif(btrim(coalesce(p_website, '')), ''),
+    set name = v_name,
+        slug = v_slug,
+        website = v_website,
         industry = nullif(btrim(coalesce(p_industry, '')), ''),
         company_size = nullif(btrim(coalesce(p_company_size, '')), ''),
-        contact_email = nullif(btrim(coalesce(p_contact_email, '')), ''),
+        contact_email = v_contact_email,
         logo_url = case p_logo_action
             when 'replace' then p_logo_url
             when 'remove' then null

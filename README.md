@@ -33,18 +33,34 @@ Never commit `.env.local` or put a service-role key in this app.
 
 ## Shared Supabase database
 
-The Teams workspace tables live in the same Supabase project as Konneqta. If
-the `organizations` and `organization_memberships` tables and
-`create_organization_for_current_user` function already exist, apply only
-`supabase/functions/teams-organization-settings.sql` in the SQL Editor to
-enable workspace settings updates. This update adds a permission-checked
-function; it does not drop tables, policies, or data.
+The Teams workspace tables live in the same Supabase project as Konneqta. Run
+`supabase/functions/teams-setup.sql` in the SQL Editor, then
+`supabase/functions/teams-organization-settings.sql` for workspace settings
+updates.
 
-Use `supabase/functions/teams-setup.sql` only when setting up the Teams schema
-for a project that does not already have it, then apply the settings update
-script above. Do not rerun the full setup script just to add settings support;
-it recreates policies and may trigger Supabase's destructive-operation warning
-even though it does not delete workspace data.
+Both scripts are safe to re-run: the setup script also upgrades an existing
+Teams schema in place (it never deletes workspace data). It may trigger
+Supabase's destructive-operation warning because it recreates policies and
+re-adds constraints; that is expected. The schema now includes:
+
+- `organizations.created_by` with `on delete set null`, so deleting an auth
+  account never destroys a workspace (it only anonymizes the creator).
+- A unique partial index plus a `BEFORE DELETE/UPDATE` guard that block
+  removing or demoting the last `owner` of a workspace. A sole owner must
+  transfer ownership before their account can be deleted (Supabase Dashboard
+  user deletion will fail until then). Deleting a whole workspace is still
+  allowed.
+- Explicit revokes of direct `INSERT`/`UPDATE`/`DELETE` on both tables:
+  clients can only read; all writes go through the `security definer` RPCs.
+- Input validation with clear error messages in the create/update RPCs, a
+  database-enforced creation rate limit (one workspace per account per minute,
+  five per account; surfaces as SQLSTATE `54000` → HTTP 429), and a
+  `organization_slug_available` RPC used by the signup wizard's inline
+  availability check (`GET /api/teams/organizations/slug-available?slug=…`).
+
+Employee management (invites, role changes, removal) is not implemented yet;
+when it is, it must use new permission-checked RPCs — direct table writes are
+already revoked for every client role.
 
 ## Checks
 

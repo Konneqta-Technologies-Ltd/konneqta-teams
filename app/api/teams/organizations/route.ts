@@ -134,6 +134,18 @@ export async function POST(request: Request) {
         { status: 409 },
       );
     }
+    if (error.code === '54000') {
+      return NextResponse.json(
+        {
+          error:
+            'You are creating workspaces too quickly. Wait a minute and try again.',
+        },
+        { status: 429 },
+      );
+    }
+    if (error.code === '22023') {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
     console.error('[teams/organizations] create failed:', error.message);
     return NextResponse.json(
       {

@@ -1,7 +1,8 @@
-import type { Metadata } from "next";
-import type { ReactNode } from "react";
-import { Outfit } from "next/font/google";
 import "./globals.css";
+
+import type { Metadata } from "next";
+import { Outfit } from "next/font/google";
+import type { ReactNode } from "react";
 
 const outfit = Outfit({
   variable: "--font-outfit",
@@ -16,11 +17,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html
-      lang="en"
-      className={`${outfit.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">{children}</body>
+    <html lang="en" className={`${outfit.variable} h-full antialiased`}>
+      <body suppressHydrationWarning className="min-h-full flex flex-col">
+        {children}
+      </body>
     </html>
   );
 }

@@ -1,9 +1,11 @@
-import { Suspense } from 'react';
-import Link from 'next/link';
-import AuthShell from '@/components/auth/AuthShell';
-import TeamSignupWizard from '@/components/teams/TeamSignupWizard';
-import PageLoading from '@/components/ui/PageLoading';
-import { createClient } from '@/lib/supabase/server';
+import AuthShell from "@/components/auth/AuthShell";
+import Link from "next/link";
+import PageLoading from "@/components/ui/PageLoading";
+import { Suspense } from "react";
+import TeamSignupWizard from "@/components/teams/TeamSignupWizard";
+import { createClient } from "@/lib/supabase/server";
+
+export const dynamic = "force-dynamic";
 
 export default function TeamSignupPage() {
   return (

@@ -1,10 +1,10 @@
-import Link from 'next/link';
-import type { ReactNode } from 'react';
-import BrandLogo from '@/components/BrandLogo';
+import BrandLogo from "@/components/BrandLogo";
+import Link from "next/link";
+import type { ReactNode } from "react";
 
 type WorkspaceSidebarProps = {
   slug: string;
-  active: 'dashboard' | 'settings';
+  active: "dashboard" | "settings";
 };
 
 export default function WorkspaceSidebar({
@@ -12,7 +12,7 @@ export default function WorkspaceSidebar({
   active,
 }: WorkspaceSidebarProps) {
   return (
-    <aside className="hidden w-[242px] shrink-0 flex-col rounded-[24px] border border-zinc-800 bg-[#151515] p-3 lg:flex">
+    <aside className="hidden w-60.5 shrink-0 flex-col rounded-3xl border border-zinc-800 bg-[#151515] p-3 lg:flex">
       <Link
         href={`/${slug}`}
         aria-label="Konneqta Teams dashboard"
@@ -27,7 +27,7 @@ export default function WorkspaceSidebar({
       <nav aria-label="Workspace navigation" className="mt-5 space-y-1">
         <WorkspaceNavLink
           href={`/${slug}`}
-          active={active === 'dashboard'}
+          active={active === "dashboard"}
           icon={<DashboardIcon />}
         >
           Dashboard
@@ -36,7 +36,7 @@ export default function WorkspaceSidebar({
         <ComingSoonNavItem icon={<CardsIcon />} label="Cards" />
         <WorkspaceNavLink
           href={`/${slug}/settings`}
-          active={active === 'settings'}
+          active={active === "settings"}
           icon={<SettingsIcon />}
         >
           Settings
@@ -55,6 +55,15 @@ export default function WorkspaceSidebar({
         </span>
         Personal Konneqta
       </a>
+      <form action="/auth/logout" method="POST" className="mt-4">
+        <button
+          type="submit"
+          className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm text-zinc-400 transition hover:bg-zinc-800 hover:text-white"
+        >
+          <LogoutIcon />
+          <span>Sign out</span>
+        </button>
+      </form>
     </aside>
   );
 }
@@ -73,11 +82,11 @@ function WorkspaceNavLink({
   return (
     <Link
       href={href}
-      aria-current={active ? 'page' : undefined}
+      aria-current={active ? "page" : undefined}
       className={`flex items-center gap-3 rounded-full px-4 py-3 text-sm font-semibold transition ${
         active
-          ? 'bg-(--brand-cream) text-zinc-950'
-          : 'text-zinc-400 hover:bg-zinc-800 hover:text-white'
+          ? "bg-brand-cream text-zinc-950"
+          : "text-zinc-400 hover:bg-zinc-800 hover:text-white"
       }`}
     >
       {icon}
@@ -100,7 +109,7 @@ function ComingSoonNavItem({
     >
       {icon}
       <span>{label}</span>
-      {label === 'Cards' && (
+      {label === "Cards" && (
         <span className="ml-auto rounded-full bg-zinc-800 px-2 py-0.5 text-[9px] font-semibold uppercase text-[#F3C23A]">
           Soon
         </span>
@@ -172,6 +181,23 @@ function SettingsIcon() {
       <path d="M4 7h9m4 0h3M4 17h3m4 0h9" />
       <circle cx="15" cy="7" r="2" />
       <circle cx="9" cy="17" r="2" />
+    </svg>
+  );
+}
+
+function LogoutIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      className="size-5"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+    >
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+      <polyline points="16 17 21 12 16 7" />
+      <line x1="21" y1="12" x2="9" y2="12" />
     </svg>
   );
 }

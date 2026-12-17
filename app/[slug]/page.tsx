@@ -1,11 +1,13 @@
-import { Suspense } from 'react';
-import Link from 'next/link';
-import { notFound, redirect } from 'next/navigation';
-import PageLoading from '@/components/ui/PageLoading';
-import { createClient } from '@/lib/supabase/server';
-import WorkspaceMenu from '@/components/teams/WorkspaceMenu';
-import WorkspaceSidebar from '@/components/teams/WorkspaceSidebar';
+import { notFound, redirect } from "next/navigation";
 
+import Link from "next/link";
+import PageLoading from "@/components/ui/PageLoading";
+import { Suspense } from "react";
+import WorkspaceMenu from "@/components/teams/WorkspaceMenu";
+import WorkspaceSidebar from "@/components/teams/WorkspaceSidebar";
+import { createClient } from "@/lib/supabase/server";
+
+export const dynamic = "force-dynamic";
 type DashboardProps = {
   params: Promise<{ slug: string }>;
 };
@@ -30,7 +32,7 @@ async function TeamDashboard({ params }: DashboardProps) {
 
   if (userError) {
     console.error(
-      '[teams/dashboard] session lookup failed:',
+      "[teams/dashboard] session lookup failed:",
       userError.message,
     );
     redirect(`/auth/login?next=${encodeURIComponent(`/${slug}`)}`);
@@ -40,33 +42,33 @@ async function TeamDashboard({ params }: DashboardProps) {
   }
 
   const { data: organization, error: organizationError } = await supabase
-    .from('organizations')
+    .from("organizations")
     .select(
-      'id, name, slug, website, industry, company_size, contact_email, logo_url, created_at',
+      "id, name, slug, website, industry, company_size, contact_email, logo_url, created_at",
     )
-    .eq('slug', slug)
+    .eq("slug", slug)
     .maybeSingle();
 
   if (organizationError) {
     console.error(
-      '[teams/dashboard] organization lookup failed:',
+      "[teams/dashboard] organization lookup failed:",
       organizationError.message,
     );
-    throw new Error('We could not load this workspace. Please try again.');
+    throw new Error("We could not load this workspace. Please try again.");
   }
   if (!organization) notFound();
 
   const profileDetails = [
-    { label: 'Industry', value: organization.industry || 'Not added' },
-    { label: 'Company size', value: organization.company_size || 'Not added' },
+    { label: "Industry", value: organization.industry || "Not added" },
+    { label: "Company size", value: organization.company_size || "Not added" },
     {
-      label: 'Website',
-      value: organization.website || 'Not added',
+      label: "Website",
+      value: organization.website || "Not added",
       href: organization.website || undefined,
     },
     {
-      label: 'General contact',
-      value: organization.contact_email || 'Not added',
+      label: "General contact",
+      value: organization.contact_email || "Not added",
       href: organization.contact_email
         ? `mailto:${organization.contact_email}`
         : undefined,
@@ -90,11 +92,11 @@ async function TeamDashboard({ params }: DashboardProps) {
                 {user.email}
               </span>
               <span
-                aria-label={`Signed in as ${user.email ?? 'team member'}`}
+                aria-label={`Signed in as ${user.email ?? "team member"}`}
                 title={user.email ?? undefined}
                 className="flex size-10 shrink-0 items-center justify-center rounded-full bg-(--brand-purple) text-sm font-semibold"
               >
-                {user.email?.trim().charAt(0).toUpperCase() || 'K'}
+                {user.email?.trim().charAt(0).toUpperCase() || "K"}
               </span>
             </div>
           </header>
@@ -110,7 +112,7 @@ async function TeamDashboard({ params }: DashboardProps) {
                   Your workspace is ready
                 </span>
                 <h1 className="mt-4 text-3xl font-semibold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
-                  Welcome{' '}
+                  Welcome{" "}
                   <span className="text-[#F3C23A]">{organization.name}</span>
                 </h1>
                 <p className="mt-4 max-w-2xl text-sm leading-6 text-white/80 sm:text-base sm:leading-7">
@@ -171,11 +173,11 @@ async function TeamDashboard({ params }: DashboardProps) {
                         <a
                           href={detail.href}
                           target={
-                            detail.label === 'Website' ? '_blank' : undefined
+                            detail.label === "Website" ? "_blank" : undefined
                           }
                           rel={
-                            detail.label === 'Website'
-                              ? 'noreferrer'
+                            detail.label === "Website"
+                              ? "noreferrer"
                               : undefined
                           }
                           className="transition hover:text-(--main-orange)"
@@ -212,19 +214,19 @@ function SetupStep({
     <li className="flex min-h-14 items-center gap-3 py-3">
       <span
         aria-label={
-          complete ? 'Complete' : comingSoon ? 'Coming soon' : 'To do'
+          complete ? "Complete" : comingSoon ? "Coming soon" : "To do"
         }
         className={`flex size-6 shrink-0 items-center justify-center rounded-full border text-xs ${
           complete
-            ? 'border-(--brand-teal) bg-(--brand-teal) text-zinc-950'
-            : 'border-zinc-600 text-zinc-500'
+            ? "border-(--brand-teal) bg-(--brand-teal) text-zinc-950"
+            : "border-zinc-600 text-zinc-500"
         }`}
       >
-        {complete ? '✓' : ''}
+        {complete ? "✓" : ""}
       </span>
       <span
         className={`min-w-0 flex-1 text-sm ${
-          complete ? 'text-zinc-500 line-through' : 'text-zinc-200'
+          complete ? "text-zinc-500 line-through" : "text-zinc-200"
         }`}
       >
         {href ? (

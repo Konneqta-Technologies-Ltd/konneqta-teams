@@ -156,6 +156,9 @@ export async function PATCH(request: Request, { params }: RouteContext) {
         { status: 409 },
       );
     }
+    if (error.code === '22023') {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
     if (error.code === '42501') {
       return NextResponse.json(
         { error: 'Only workspace owners and admins can make changes.' },

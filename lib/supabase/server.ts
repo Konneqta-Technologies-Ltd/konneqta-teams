@@ -1,6 +1,9 @@
-import { createServerClient } from '@supabase/ssr';
+// c:/Users/HP/Desktop/konneqta-teams/lib/supabase/server.ts
+
+import { TEAMS_AUTH_COOKIE_NAME, getSupabaseConfig } from './config';
+
 import { cookies } from 'next/headers';
-import { getSupabaseConfig } from './config';
+import { createServerClient } from '@supabase/ssr';
 
 export async function createClient() {
   const cookieStore = await cookies();
@@ -14,12 +17,24 @@ export async function createClient() {
       setAll(cookiesToSet) {
         try {
           cookiesToSet.forEach(({ name, value, options }) => {
-            cookieStore.set(name, value, options);
+            if (name.startsWith(TEAMS_AUTH_COOKIE_NAME)) {
+              cookieStore.set(name, value, {
+                ...options,
+                domain: process.env.NODE_ENV === 'production' ? 'teams.konneqta.com' : undefined,
+              });
+            }
           });
         } catch {
           // Server Components cannot write cookies; proxy.ts persists refreshes.
         }
       },
+    },
+    cookieOptions: {
+      name: TEAMS_AUTH_COOKIE_NAME,
+      domain: process.env.NODE_ENV === 'production' ? 'teams.konneqta.com' : undefined,
+      path: '/',
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
     },
   });
 }

@@ -68,6 +68,10 @@ export default function TeamSignupWizard() {
   const [organizationName, setOrganizationName] = useState('');
   const [slug, setSlug] = useState('');
   const [slugWasEdited, setSlugWasEdited] = useState(false);
+  const [slugStatus, setSlugStatus] = useState<
+    'idle' | 'checking' | 'available' | 'taken'
+  >('idle');
+  const slugCheckSequence = useRef(0);
   const [website, setWebsite] = useState('');
   const [industry, setIndustry] = useState('');
   const [companySize, setCompanySize] = useState('');
@@ -82,11 +86,40 @@ export default function TeamSignupWizard() {
   const inputClassName =
     'w-full rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-3 text-sm text-white placeholder:text-zinc-500 focus:border-(--main-orange) focus:outline-none focus:ring-1 focus:ring-(--main-orange)';
   const normalizedSlug = slug.trim().toLowerCase();
+  const slugIsValid =
+    normalizedSlug.length >= 3 &&
+    /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(normalizedSlug);
+  const activeSlugStatus = slugIsValid ? slugStatus : 'idle';
 
   useEffect(() => {
     if (!logoPreview) return;
     return () => URL.revokeObjectURL(logoPreview);
   }, [logoPreview]);
+
+  useEffect(() => {
+    if (!slugIsValid) return;
+
+    const sequence = ++slugCheckSequence.current;
+    const timer = setTimeout(async () => {
+      setSlugStatus('checking');
+      try {
+        const response = await fetch(
+          `/api/teams/organizations/slug-available?slug=${encodeURIComponent(normalizedSlug)}`,
+        );
+        if (!response.ok) {
+          if (slugCheckSequence.current === sequence) setSlugStatus('idle');
+          return;
+        }
+        const result = (await response.json()) as { available?: boolean };
+        if (slugCheckSequence.current === sequence) {
+          setSlugStatus(result.available ? 'available' : 'taken');
+        }
+      } catch {
+        if (slugCheckSequence.current === sequence) setSlugStatus('idle');
+      }
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [normalizedSlug, slugIsValid]);
 
   const updateOrganizationName = (value: string) => {
     setOrganizationName(value);
@@ -119,6 +152,12 @@ export default function TeamSignupWizard() {
       ) {
         setErrorMessage(
           'Use 3–50 lowercase letters, numbers, or single hyphens for the workspace URL.',
+        );
+        return false;
+      }
+      if (activeSlugStatus === 'taken') {
+        setErrorMessage(
+          'That workspace URL is already taken. Choose another one.',
         );
         return false;
       }
@@ -411,6 +450,27 @@ export default function TeamSignupWizard() {
                   Use 3–50 lowercase letters, numbers, or hyphens. You can edit
                   the suggested address.
                 </p>
+                {activeSlugStatus === 'checking' && (
+                  <p aria-live="polite" className="mt-1 text-xs text-zinc-400">
+                    Checking availability…
+                  </p>
+                )}
+                {activeSlugStatus === 'available' && (
+                  <p
+                    aria-live="polite"
+                    className="mt-1 text-xs font-medium text-emerald-400"
+                  >
+                    This workspace URL is available.
+                  </p>
+                )}
+                {activeSlugStatus === 'taken' && (
+                  <p
+                    aria-live="polite"
+                    className="mt-1 text-xs font-medium text-red-400"
+                  >
+                    That workspace URL is already taken.
+                  </p>
+                )}
               </div>
             )}
 
